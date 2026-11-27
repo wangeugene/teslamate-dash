@@ -1,0 +1,3 @@
+[submodule "app/teslamate-dash"]
+	path = app/teslamate-dash
+	url = https://github.com/wangeugene/teslamate-dash.git
