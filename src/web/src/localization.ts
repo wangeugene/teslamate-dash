@@ -46,7 +46,7 @@ for (const value of [localStorage.getItem('tc-language'), ...navigator.languages
   }
 }
 document.documentElement.lang = currentLanguage
-const currentMessages = languages.find((language) => language.code === currentLanguage)?.messages ?? en
+const currentMessages: Partial<Record<keyof typeof en, string>> = languages.find((language) => language.code === currentLanguage)?.messages ?? en
 
 export function loc(
   key: string,

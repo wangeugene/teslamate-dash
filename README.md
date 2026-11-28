@@ -332,3 +332,33 @@ Tesla, Inc. This project only reads data you already collect with TeslaMate.
 Copyright (c) 2026 Greg Maslowski.
 
 Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See [`LICENSE`](LICENSE).
+
+
+## Baidu Maps (optional)
+
+Set the **runtime** environment variable `BMAP_KEY` to a Baidu Maps JavaScript
+API browser AK, then restart the dashboard container. In the top-right
+**Custom → Map provider** selector, choose **Baidu Maps** or **OpenFreeMap**.
+The choice applies immediately and is remembered in this browser; dates,
+selected activities, and the detail panel are preserved when switching.
+Baidu is unavailable in the selector when no key is configured.
+
+Enable the key's application and JavaScript API service in the
+[Baidu console](https://lbsyun.baidu.com/apiconsole/key), and restrict its allowed
+Referer domains to the dashboard hostname (and localhost when testing locally).
+A browser AK is delivered through `/api/config` to dashboard visitors and used
+by Baidu's SDK; it is not a server secret. Keep it out of Git and container
+build arguments. Continue protecting the dashboard with your reverse proxy's
+authentication. Baidu's SDK contacts Baidu servers for maps and related requests.
+
+TeslaMate database and API coordinates remain WGS84. The Baidu renderer uses a
+local approximate WGS84 → GCJ02 → BD09 conversion within China's standard
+bounding rectangle. Overseas coordinates pass through unchanged. This does not
+call Baidu's coordinate conversion endpoint for each historical point and is
+not a surveyed-accuracy transform. Driving routes, speed colours, charging
+markers, marker/route clicks, zoom, and route fitting use the selected renderer.
+Baidu's built-in map attribution remains visible.
+
+A key rejected by Baidu may show Baidu's own application-disabled alert. Check
+the console's application/service status and domain restrictions; the UI also
+reports failure if map tiles do not load. You can switch back to OpenFreeMap.

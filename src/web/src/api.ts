@@ -2,6 +2,7 @@ export type AppConfig = {
   title: string
   units: 'km' | 'mi'
   map_style_url: string
+  baidu_map_key?: string
   demo: boolean
   featured_sel?: string[] | null
 }

@@ -9,6 +9,7 @@ import SelectionBar from './components/SelectionBar'
 import MapView, { type MapHandle } from './components/MapView'
 import DetailPanel from './components/DetailPanel'
 import TripSummary from './components/TripSummary'
+import type { MapProvider } from './maps/types'
 
 const FEED_LIMIT = 200
 
@@ -33,6 +34,9 @@ export type Theme = 'dark' | 'light'
 
 export default function App() {
   const [config, setConfig] = useState<AppConfig | null>(null)
+  const [mapProvider, setMapProvider] = useState<MapProvider>(() =>
+    localStorage.getItem('tc-map-provider') === 'baidu' ? 'baidu' : 'openfreemap',
+  )
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem('tc-theme') === 'light' ? 'light' : 'dark',
   )
@@ -69,6 +73,10 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('tc-theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    localStorage.setItem('tc-map-provider', mapProvider)
+  }, [mapProvider])
 
   useEffect(() => {
     Promise.all([api.config(), api.cars()])
@@ -228,6 +236,9 @@ export default function App() {
         }}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        mapProvider={mapProvider === 'baidu' && config.baidu_map_key ? 'baidu' : 'openfreemap'}
+        onPickMapProvider={setMapProvider}
+        baiduAvailable={Boolean(config.baidu_map_key)}
       />
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
@@ -271,6 +282,8 @@ export default function App() {
         <MapView
           ref={mapRef}
           styleUrl={config.map_style_url}
+          provider={mapProvider === 'baidu' && config.baidu_map_key ? 'baidu' : 'openfreemap'}
+          baiduKey={config.baidu_map_key ?? ''}
           allActivities={activities}
           fitVersion={fitVersion}
           visible={mapActs}

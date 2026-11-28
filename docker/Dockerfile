@@ -1,5 +1,5 @@
 # frontend (built once on the native builder arch; output is arch-independent)
-FROM --platform=$BUILDPLATFORM node:22-alpine AS webbuild
+FROM --platform=$BUILDPLATFORM node:24-alpine AS webbuild
 WORKDIR /web
 COPY src/web/package.json src/web/package-lock.json ./
 RUN npm ci

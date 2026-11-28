@@ -4,6 +4,7 @@ import type { Theme } from '../App'
 import { daysAgo, isoDay, type RangeKey } from '../format'
 import { loc } from '../localization'
 import LanguageSwitcher from './LanguageSwitcher'
+import type { MapProvider } from '../maps/types'
 
 type Props = {
   cars: Car[]
@@ -15,6 +16,9 @@ type Props = {
   onApplyCustom: (from: string, to: string) => void
   theme: Theme
   onToggleTheme: () => void
+  mapProvider: MapProvider
+  onPickMapProvider: (provider: MapProvider) => void
+  baiduAvailable: boolean
 }
 
 const RANGES: Array<[RangeKey, string]> = [
@@ -30,7 +34,7 @@ const QUICK: Array<[string, number]> = [
   [loc('thisTrip'), 18],
 ]
 
-export default function Header({ cars, carId, onPickCar, range, onPickRange, applied, onApplyCustom, theme, onToggleTheme }: Props) {
+export default function Header({ cars, carId, onPickCar, range, onPickRange, applied, onApplyCustom, theme, onToggleTheme, mapProvider, onPickMapProvider, baiduAvailable }: Props) {
   const [showCars, setShowCars] = useState(false)
   const [showCustom, setShowCustom] = useState(false)
   const [from, setFrom] = useState(applied.from)
@@ -173,6 +177,19 @@ export default function Header({ cars, carId, onPickCar, range, onPickRange, app
                 </button>
               ))}
             </div>
+            <label style={{ display: 'block', paddingTop: 12, marginBottom: 14, borderTop: '1px solid var(--border)' }}>
+              <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)', marginBottom: 6 }}>{loc('mapProvider')}</span>
+              <select
+                aria-label={loc('mapProvider')}
+                value={mapProvider}
+                onChange={(e) => onPickMapProvider(e.target.value === 'baidu' ? 'baidu' : 'openfreemap')}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 9, background: 'var(--input)', color: 'var(--title)', border: '1px solid var(--border-strong)', fontSize: 12 }}
+              >
+                <option value="openfreemap">OpenFreeMap</option>
+                <option value="baidu" disabled={!baiduAvailable}>{loc('baiduMaps')}</option>
+              </select>
+              {!baiduAvailable && <span style={{ display: 'block', fontSize: 10, color: 'var(--muted)', marginTop: 6 }}>{loc('baiduNotConfigured')}</span>}
+            </label>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 onClick={() => setShowCustom(false)}

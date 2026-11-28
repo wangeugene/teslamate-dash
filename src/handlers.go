@@ -23,6 +23,7 @@ func registerAPI(mux *http.ServeMux, s Store, cfg Config) {
 			"title":         cfg.Title,
 			"units":         cfg.Units,
 			"map_style_url": cfg.MapStyleURL,
+			"baidu_map_key": cfg.BaiduMapKey,
 			"demo":          cfg.Demo,
 			"featured_sel":  s.Featured(),
 		})
