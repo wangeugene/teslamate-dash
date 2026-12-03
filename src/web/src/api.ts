@@ -67,6 +67,8 @@ export type ActivityDetail = Activity & {
   rangeAddedKm?: number
 }
 
+export type LatestDay = { date: string; from: string; to: string; timezone: string }
+
 export type Window = { from?: string; to?: string }
 
 async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -88,6 +90,8 @@ function query(carId: number | null, win: Window, extra: Record<string, string> 
 export const api = {
   config: () => get<AppConfig>('/api/config'),
   cars: () => get<Car[]>('/api/cars'),
+  latestDay: (carId: number | null, signal?: AbortSignal) =>
+    get<LatestDay | null>(`/api/latest-day${query(carId, {}, { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' })}`, signal),
   latestDrive: (carId: number | null, signal?: AbortSignal) =>
     get<Activity | null>(`/api/latest-drive${query(carId, {})}`, signal),
   summary: (carId: number | null, win: Window, signal?: AbortSignal) => get<Summary>(`/api/summary${query(carId, win)}`, signal),

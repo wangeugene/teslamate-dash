@@ -200,6 +200,24 @@ func (s *demoStore) firstDate() time.Time {
 	return first
 }
 
+func (s *demoStore) LatestActivityDate(ctx context.Context, carID *int) (time.Time, error) {
+	if carID != nil && *carID != 1 {
+		return time.Time{}, nil
+	}
+	var latest time.Time
+	for _, d := range s.drives {
+		if d.start.After(latest) {
+			latest = d.start
+		}
+	}
+	for _, c := range s.charges {
+		if c.start.After(latest) {
+			latest = c.start
+		}
+	}
+	return latest, nil
+}
+
 func (s *demoStore) LatestDrive(ctx context.Context, r Range) (*Activity, error) {
 	if r.CarID != nil && *r.CarID != 1 {
 		return nil, nil

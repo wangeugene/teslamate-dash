@@ -221,6 +221,17 @@ SELECT LEAST(
 
 // ---- activities ---------------------------------------------------------------
 
+func (d *DB) LatestActivityDate(ctx context.Context, carID *int) (time.Time, error) {
+	var latest *time.Time
+	err := d.pool.QueryRow(ctx, `SELECT GREATEST(
+ (SELECT max(start_date) FROM drives WHERE $1::int IS NULL OR car_id = $1),
+ (SELECT max(start_date) FROM charging_processes WHERE $1::int IS NULL OR car_id = $1))`, carID).Scan(&latest)
+	if err != nil || latest == nil {
+		return time.Time{}, err
+	}
+	return *latest, nil
+}
+
 func (d *DB) LatestDrive(ctx context.Context, r Range) (*Activity, error) {
 	var id int
 	err := d.pool.QueryRow(ctx, `SELECT id FROM drives

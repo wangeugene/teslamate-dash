@@ -16,6 +16,7 @@ export type TypeFilter = 'all' | 'drive' | 'charge'
 
 function computeWindow(range: RangeKey, from: string, to: string): Window {
   switch (range) {
+    case '1d':
     case 'latest':
     case 'all':
       return {}
@@ -40,6 +41,8 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem('tc-theme') === 'light' ? 'light' : 'dark',
   )
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('tc-sidebar-collapsed') === 'true')
+  const [resolvedDay, setResolvedDay] = useState<string | undefined>()
   const [cars, setCars] = useState<Car[]>([])
   const [carId, setCarId] = useState<number | null>(null)
 
@@ -64,6 +67,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
 
   const mapRef = useRef<MapHandle>(null)
+
+  useEffect(() => { localStorage.setItem('tc-sidebar-collapsed', String(sidebarCollapsed)) }, [sidebarCollapsed])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -97,18 +102,19 @@ export default function App() {
     setHistoryLoading(true)
     setActivities([])
     setSummary(null)
+    setResolvedDay(undefined)
     setSelected([])
     setDetailId(null)
     setShowTrip(false)
     anchorRef.current = null
-    loadDashboard(api, carId, win, range === 'latest', controller.signal, (page, fit) => {
+    loadDashboard(api, carId, win, range === 'latest' ? 'latest' : range === '1d' ? 'day' : 'history', controller.signal, (page, fit) => {
       setActivities(page)
       if (fit) setFitVersion((value) => value + 1)
       if (pendingShareRef.current) {
         setSelected(pendingShareRef.current)
         pendingShareRef.current = null
       }
-    }, setSummary).catch((err) => {
+    }, setSummary, (day) => setResolvedDay(day?.date)).catch((err) => {
       if (!controller.signal.aborted) {
         setError(String(err))
         controller.abort()
@@ -205,7 +211,11 @@ export default function App() {
         carId={carId}
         onPickCar={pickCar}
         range={range}
-        onPickRange={(next) => { setRange(next); if (next === 'latest') setTypeFilter('all') }}
+        onPickRange={(next) => {
+          setRange(next)
+          if (next === 'latest' || next === '1d') setTypeFilter('all')
+          if (next === '1d') setHideHomeDest(false)
+        }}
         applied={applied}
         onApplyCustom={(from, to) => {
           setApplied({ from, to })
@@ -219,11 +229,11 @@ export default function App() {
       />
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-        <aside style={{ flex: '0 0 auto', width: 384, background: 'var(--panel)', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <aside id="activity-sidebar" aria-label={loc('recentActivity')} hidden={sidebarCollapsed} style={{ flex: '0 0 auto', width: 384, background: 'var(--panel)', borderRight: '1px solid var(--border)', display: sidebarCollapsed ? 'none' : 'flex', flexDirection: 'column', minHeight: 0 }}>
           <KpiGrid
             summary={summary}
             units={units}
-            label={rangeLabel(range, applied.from, applied.to, activities)}
+            label={rangeLabel(range, applied.from, applied.to, activities, resolvedDay)}
           />
           <ActivityFeed
             activities={filtered}
@@ -258,6 +268,8 @@ export default function App() {
 
         <MapView
           ref={mapRef}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={() => setSidebarCollapsed((value) => !value)}
           styleUrl={config.map_style_url}
           provider={mapProvider === 'baidu' && config.baidu_map_key ? 'baidu' : 'openfreemap'}
           baiduKey={config.baidu_map_key ?? ''}

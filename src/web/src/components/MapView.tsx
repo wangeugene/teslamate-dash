@@ -7,6 +7,8 @@ const BaiduCanvas = lazy(() => import('../maps/BaiduCanvas'))
 
 export type { MapHandle } from '../maps/types'
 type Props = CanvasProps & {
+  sidebarCollapsed: boolean
+  onToggleSidebar: () => void
   provider: MapProvider
   loading: boolean
   showBadge: boolean
@@ -16,7 +18,7 @@ type Props = CanvasProps & {
 }
 
 const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref) {
-  const { provider, loading, showBadge, selSummary, units, children, ...canvasProps } = props
+  const { sidebarCollapsed, onToggleSidebar, provider, loading, showBadge, selSummary, units, children, ...canvasProps } = props
   const engineRef = useRef<MapHandle>(null)
   const Canvas = provider === 'baidu' ? BaiduCanvas : MapLibreCanvas
   useImperativeHandle(ref, () => ({
@@ -39,6 +41,22 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref) {
         <Canvas key={provider} ref={engineRef} {...canvasProps} />
       </Suspense>
 
+      <button
+        type="button"
+        aria-label={loc(sidebarCollapsed ? 'showSidebar' : 'hideSidebar')}
+        title={loc(sidebarCollapsed ? 'showSidebar' : 'hideSidebar')}
+        aria-expanded={!sidebarCollapsed}
+        aria-controls="activity-sidebar"
+        onClick={onToggleSidebar}
+        style={{ ...glass, position: 'absolute', top: 16, left: 12, zIndex: 5, width: 36, height: 36, borderRadius: 9, cursor: 'pointer', color: 'var(--text)', display: 'grid', placeItems: 'center' }}
+      >
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none">
+          <rect x="2" y="3" width="16" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M7 3v14" stroke="currentColor" strokeWidth="1.5" />
+          <path d={sidebarCollapsed ? 'm10 7 3 3-3 3' : 'm14 7-3 3 3 3'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
       {loading && (
         <div style={{ ...glass, position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 3, display: 'flex', alignItems: 'center', gap: 9, borderRadius: 11, padding: '8px 14px' }}>
           <svg className="spin" width="14" height="14" viewBox="0 0 16 16">
@@ -50,7 +68,7 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref) {
       )}
 
       {showBadge && (
-        <div style={{ position: 'absolute', top: 16, left: 16, zIndex: 2, display: 'flex', alignItems: 'center', gap: 9, background: 'rgba(224,34,58,0.94)', borderRadius: 11, padding: '8px 14px', boxShadow: '0 6px 22px rgba(0,0,0,0.28)' }}>
+        <div style={{ position: 'absolute', top: 16, left: 60, zIndex: 2, display: 'flex', alignItems: 'center', gap: 9, background: 'rgba(224,34,58,0.94)', borderRadius: 11, padding: '8px 14px', boxShadow: '0 6px 22px rgba(0,0,0,0.28)' }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fff', boxShadow: '0 0 0 3px rgba(255,255,255,0.35)' }} />
           <span style={{ fontSize: 12.5, fontWeight: 600, color: '#fff' }}>{loc('presentationView')} · {selSummary}</span>
         </div>

@@ -27,6 +27,7 @@ const RANGES: Array<[RangeKey, string]> = [
   ['1y', loc('oneYear')],
   ['90d', loc('ninetyDays')],
   ['30d', loc('thirtyDays')],
+  ['1d', '1D'],
 ]
 
 const QUICK: Array<[string, number]> = [
@@ -112,6 +113,8 @@ export default function Header({ cars, carId, onPickCar, range, onPickRange, app
         {RANGES.map(([key, label]) => (
           <button
             key={key}
+            aria-pressed={range === key}
+            title={key === '1d' ? loc('latestDay') : undefined}
             onClick={() => onPickRange(key)}
             style={{
               ...segBase,

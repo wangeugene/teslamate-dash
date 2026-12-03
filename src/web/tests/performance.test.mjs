@@ -11,7 +11,7 @@ test('latest mode requests just one drive, without history or summary queries', 
   const d = drive(), pages = [], summaries = []
   await loadDashboard({ latestDrive: async (carId) => { assert.equal(carId, 7); calls++; return d },
     summary: () => assert.fail('all-time summary requested'), activities: () => assert.fail('history requested') },
-    7, {}, true, new AbortController().signal, (page) => pages.push(page), (summary) => summaries.push(summary))
+    7, {}, 'latest', new AbortController().signal, (page) => pages.push(page), (summary) => summaries.push(summary))
   assert.equal(calls, 1); assert.deepEqual(pages, [[d]])
   assert.equal(summaries[0].drives, 1); assert.equal(summaries[0].distance_km, 12)
 })
@@ -19,10 +19,10 @@ test('latest mode requests just one drive, without history or summary queries', 
 test('empty and cancelled latest requests never fall back to all history', async () => {
   const controller = new AbortController(), pages = []
   const source = { latestDrive: async () => null, summary: () => assert.fail(), activities: () => assert.fail() }
-  await loadDashboard(source, 1, {}, true, controller.signal, (p) => pages.push(p), () => {})
+  await loadDashboard(source, 1, {}, 'latest', controller.signal, (p) => pages.push(p), () => {})
   assert.deepEqual(pages, [[]])
   source.latestDrive = async () => { controller.abort(); return drive() }
-  await loadDashboard(source, 1, {}, true, controller.signal, () => assert.fail('stale page'), () => assert.fail('stale summary'))
+  await loadDashboard(source, 1, {}, 'latest', controller.signal, () => assert.fail('stale page'), () => assert.fail('stale summary'))
 })
 
 test('history displays first page before a slow summary, and stops pagination on cancellation', async () => {
@@ -33,7 +33,7 @@ test('history displays first page before a slow summary, and stops pagination on
   let calls = 0
   const pending = loadDashboard({latestDrive: () => assert.fail(), summary: () => summary,
     activities: async (_, __, before, signal) => { calls++; assert.equal(before, undefined); assert.equal(signal, controller.signal); return first }},
-    1, {}, false, controller.signal, (page) => { assert.equal(page, first); controller.abort() }, () => assert.fail('stale summary'))
+    1, {}, 'history', controller.signal, (page) => { assert.equal(page, first); controller.abort() }, () => assert.fail('stale summary'))
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(calls, 1)
   releaseSummary({}); await pending
@@ -95,4 +95,33 @@ test('Baidu batches larger history across frames and removes deselected overlays
   r.manager.sync([activities[0]], true, null); r.drain()
   assert.ok(r.live.size <= 25)
   assert.ok(r.stats().removes > 0)
+})
+
+test('1D loads all drives and charges only inside the latest recorded day', async () => {
+  const day = {date:'2026-12-02',from:'2026-12-01T16:00:00Z',to:'2026-12-02T16:00:00Z',timezone:'Asia/Shanghai'}
+  const first = Array.from({length:200},(_,i)=>({...drive(`d${i}`),date:`cursor-${i}`}))
+  const charge = {id:'c99',kind:'charge',date:'2026-12-01T20:00:00Z'}
+  const pages = [], days = []; let requests=0
+  const source = {
+    latestDrive:()=>assert.fail('must include charging, not just the latest drive'),
+    latestDay:async(carId)=>{assert.equal(carId,7);return day},
+    summary:async(_,win)=>{assert.deepEqual(win,{from:day.from,to:day.to});return {drives:200,sessions:1}},
+    activities:async(_,win,before)=>{
+      assert.deepEqual(win,{from:day.from,to:day.to}); requests++
+      if(!before) return first
+      assert.equal(before,first.at(-1).date);return [charge]
+    },
+  }
+  await loadDashboard(source,7,{},'day',new AbortController().signal,(page)=>pages.push(page),()=>{},(value)=>days.push(value))
+  assert.equal(requests,2);assert.deepEqual(days,[day])
+  assert.equal(pages.at(-1).length,201);assert.equal(pages.at(-1).at(-1).kind,'charge')
+})
+
+test('1D with no data or a cancelled date lookup never loads all history', async()=>{
+  const controller=new AbortController(), pages=[]
+  const source={latestDay:async()=>null,latestDrive:()=>assert.fail(),summary:()=>assert.fail(),activities:()=>assert.fail()}
+  await loadDashboard(source,7,{},'day',controller.signal,(page)=>pages.push(page),()=>{})
+  assert.deepEqual(pages,[[]])
+  source.latestDay=async()=>{controller.abort();return {date:'2026-12-02'}}
+  await loadDashboard(source,7,{},'day',controller.signal,()=>assert.fail(),()=>assert.fail(),()=>assert.fail('stale date'))
 })

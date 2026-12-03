@@ -1,4 +1,8 @@
 {
+  "latestDay": "最近有记录的一天",
+  "showSidebar": "展开活动面板",
+  "hideSidebar": "收起活动面板",
+
   "latestDrive": "最近行程",
   "oneYear": "1年",
   "ninetyDays": "90天",

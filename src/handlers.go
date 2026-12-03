@@ -68,6 +68,31 @@ func registerAPI(mux *http.ServeMux, s Store, cfg Config) {
 		respond(w, v, err)
 	})
 
+	// Resolve one calendar day before requesting a bounded activity feed.
+	mux.HandleFunc("GET /api/latest-day", func(w http.ResponseWriter, r *http.Request) {
+		zone := r.URL.Query().Get("timezone")
+		if zone == "" {
+			zone = "UTC"
+		}
+		location, err := time.LoadLocation(zone)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid time zone"})
+			return
+		}
+		latest, err := s.LatestActivityDate(r.Context(), parseRange(r).CarID)
+		if err != nil || latest.IsZero() {
+			respond(w, nil, err)
+			return
+		}
+		day := latest.In(location)
+		start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, location)
+		writeJSON(w, http.StatusOK, map[string]string{
+			"date": start.Format("2006-01-02"), "timezone": zone,
+			"from": start.UTC().Format(time.RFC3339),
+			"to":   start.AddDate(0, 0, 1).UTC().Format(time.RFC3339),
+		})
+	})
+
 	// Uncached so returning to the latest drive also sees a newly completed trip.
 	mux.HandleFunc("GET /api/latest-drive", func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.LatestDrive(r.Context(), parseRange(r))
@@ -106,7 +131,7 @@ func parseRange(r *http.Request) Range {
 	if v := parseTime(r.URL.Query().Get("to")); !v.IsZero() {
 		// A date-only "to" means "through that day", so push to the next midnight.
 		out.To = v
-		if v.Hour() == 0 && v.Minute() == 0 && v.Second() == 0 {
+		if len(r.URL.Query().Get("to")) == len("2006-01-02") {
 			out.To = v.Add(24 * time.Hour)
 		}
 	}

@@ -30,6 +30,7 @@ type Store interface {
 	Summary(ctx context.Context, r Range) (Summary, error)
 	// LatestDrive returns only the newest completed drive and its trace.
 	LatestDrive(ctx context.Context, r Range) (*Activity, error)
+	LatestActivityDate(ctx context.Context, carID *int) (time.Time, error)
 	// Activities returns the merged drive+charge feed, newest first.
 	// before (when non-zero) is a cursor: only items strictly older are returned.
 	Activities(ctx context.Context, r Range, limit int, before time.Time) ([]Activity, error)

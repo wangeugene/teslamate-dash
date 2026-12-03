@@ -381,3 +381,23 @@ preserves every simplified geometry point. SDK overlay additions/removals run
 in frame-budgeted batches. MapLibre is a separate, lazily downloaded bundle,
 so choosing Baidu does not download the unused MapLibre JavaScript. Baidu's own
 SDK, tiles, and network latency still affect a cold map load.
+
+
+## Sidebar and latest recorded day
+
+Use the panel icon at the map's upper-left edge to hide or restore the activity
+sidebar. The map expands into the freed space. The collapsed preference is
+remembered per browser; toggling does not refetch history or clear selections.
+
+The **1D** button after **30D** displays drives and charging whose start times
+fall on the selected car's latest recorded calendar date. It finds the latest
+start time across both drives and charging, so a newer charging-only date is
+included. It uses the browser's IANA time zone, with midnight-to-midnight bounds
+(including daylight-saving days), rather than the current date or a rolling
+24-hour period. Empty cars remain empty. The overview shows the resolved date;
+**Latest drive** remains the initial view.
+
+`GET /api/latest-day?car_id=…&timezone=Asia%2FShanghai` returns `{date,from,to,timezone}`
+with an exclusive RFC3339 `to` bound, or `null` for an empty car. Invalid time
+zones return 400. The frontend uses these bounds for the existing paginated
+activity and summary APIs, loading the entire day without fetching all history.
