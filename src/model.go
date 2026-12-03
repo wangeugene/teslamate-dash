@@ -28,6 +28,8 @@ const maxTracePoints = 150
 type Store interface {
 	Cars(ctx context.Context) ([]Car, error)
 	Summary(ctx context.Context, r Range) (Summary, error)
+	// LatestDrive returns only the newest completed drive and its trace.
+	LatestDrive(ctx context.Context, r Range) (*Activity, error)
 	// Activities returns the merged drive+charge feed, newest first.
 	// before (when non-zero) is a cursor: only items strictly older are returned.
 	Activities(ctx context.Context, r Range, limit int, before time.Time) ([]Activity, error)

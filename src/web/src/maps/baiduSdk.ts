@@ -1,11 +1,12 @@
 // Small typed boundary around Baidu JSAPI; loaded only after selecting Baidu.
 export type BaiduPoint = { lng: number; lat: number }
-type Overlay = { addEventListener: (type: string, handler: () => void) => void }
+export type Overlay = { addEventListener: (type: string, handler: () => void) => void }
 export type BaiduMap = {
   addEventListener: (type: string, handler: () => void) => void
   centerAndZoom: (point: BaiduPoint, zoom: number) => void
   enableScrollWheelZoom: (enabled: boolean) => void
   addOverlay: (overlay: Overlay) => void
+  removeOverlay: (overlay: Overlay) => void
   clearOverlays: () => void
   getViewport: (points: BaiduPoint[], options: { margins: number[] }) => { center: BaiduPoint; zoom: number }
   setViewport: (viewport: { center: BaiduPoint; zoom: number }, options: { enableAnimation: boolean }) => void

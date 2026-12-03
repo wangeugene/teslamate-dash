@@ -1,9 +1,9 @@
-import { forwardRef, useImperativeHandle, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, forwardRef, useImperativeHandle, useRef, type ReactNode } from 'react'
 import { kmToUnit } from '../format'
 import { loc } from '../localization'
 import type { CanvasProps, MapHandle, MapProvider } from '../maps/types'
-import MapLibreCanvas from '../maps/MapLibreCanvas'
-import BaiduCanvas from '../maps/BaiduCanvas'
+const MapLibreCanvas = lazy(() => import('../maps/MapLibreCanvas'))
+const BaiduCanvas = lazy(() => import('../maps/BaiduCanvas'))
 
 export type { MapHandle } from '../maps/types'
 type Props = CanvasProps & {
@@ -35,7 +35,9 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref) {
 
   return (
     <div style={{ flex: 1, position: 'relative', minWidth: 0, background: '#dfe3ea' }}>
-      <Canvas key={provider} ref={engineRef} {...canvasProps} />
+      <Suspense fallback={<div role="status" style={{ padding: 20 }}>{loc('loading')}</div>}>
+        <Canvas key={provider} ref={engineRef} {...canvasProps} />
+      </Suspense>
 
       {loading && (
         <div style={{ ...glass, position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 3, display: 'flex', alignItems: 'center', gap: 9, borderRadius: 11, padding: '8px 14px' }}>

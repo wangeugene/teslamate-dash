@@ -2,21 +2,15 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import type { Activity } from '../api'
 import { loc } from '../localization'
 import { loadBaiduSdk, type BaiduMap, type BaiduPoint, type BaiduSdk } from './baiduSdk'
+import { BaiduOverlays } from './baiduOverlays'
 import { wgs84ToBd09 } from './coordinates'
 import type { CanvasProps, MapHandle } from './types'
-
-function speedColor(speed: number): string {
-  const anchors = [[169, 192, 221], [79, 107, 192], [27, 43, 116]]
-  const low = speed < 85 ? 30 : 85, high = speed < 85 ? 85 : 150
-  const from = anchors[speed < 85 ? 0 : 1], to = anchors[speed < 85 ? 1 : 2]
-  const t = Math.max(0, Math.min(1, (speed - low) / (high - low)))
-  return `rgb(${from.map((v, i) => Math.round(v + (to[i] - v) * t)).join(',')})`
-}
 
 const BaiduCanvas = forwardRef<MapHandle, CanvasProps>(function BaiduCanvas(props, ref) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<BaiduMap | null>(null)
   const sdkRef = useRef<BaiduSdk | null>(null)
+  const overlaysRef = useRef<BaiduOverlays | null>(null)
   const propsRef = useRef(props)
   propsRef.current = props
   const [error, setError] = useState('')
@@ -71,61 +65,8 @@ const BaiduCanvas = forwardRef<MapHandle, CanvasProps>(function BaiduCanvas(prop
     if (!pendingFit.current) didFit.current = true
   }
   const render = () => {
-    const map = mapRef.current, sdk = sdkRef.current
-    if (!map || !sdk) return
     const p = propsRef.current
-    map.clearOverlays()
-    const open = (id: string) => propsRef.current.onOpenDetail(id)
-    let routeCount = 0, markerCount = 0
-    const addMarker = (coordinate: number[], color: string, title: string, id?: string, active = false) => {
-      const diameter = id ? 30 : 18
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${diameter}" height="${diameter}" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${color}" stroke="${active ? '#e0223a' : '#fff'}" stroke-width="${active ? 5 : 3}"/>${id ? '<path d="M18 5 9 18h6l-1 9 10-15h-7Z" fill="white"/>' : ''}</svg>`
-      const icon = new sdk.Icon(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
-        new sdk.Size(diameter, diameter), { anchor: new sdk.Size(diameter / 2, diameter / 2) })
-      const marker = new sdk.Marker(point(coordinate[0], coordinate[1]), { icon, title })
-      if (id) marker.addEventListener('click', () => open(id))
-      map.addOverlay(marker)
-      markerCount++
-    }
-    for (const a of p.visible) {
-      if (a.kind === 'drive' && a.coords && a.coords.length > 1) {
-        // Merge neighbouring segments in 10 km/h buckets to limit SDK overlays.
-        let bucket = -1, path: BaiduPoint[] = []
-        const flush = () => {
-          if (path.length < 2) return
-          const casing = new sdk.Polyline(path, { strokeColor: '#fff', strokeWeight: 7, strokeOpacity: 0.9 })
-          const line = new sdk.Polyline(path, { strokeColor: speedColor(bucket * 10 + 5), strokeWeight: 4, strokeOpacity: 1 })
-          casing.addEventListener('click', () => open(a.id))
-          line.addEventListener('click', () => open(a.id))
-          map.addOverlay(casing); map.addOverlay(line)
-          routeCount++
-        }
-        for (let i = 0; i < a.coords.length - 1; i++) {
-          const from = a.coords[i], to = a.coords[i + 1]
-          const next = Math.floor(Math.max(from[2] ?? 0, to[2] ?? 0) / 10)
-          if (next !== bucket) {
-            flush()
-            bucket = next
-            path = [point(from[0], from[1])]
-          }
-          path.push(point(to[0], to[1]))
-        }
-        flush()
-      } else if (a.kind === 'charge' && a.pt) {
-        addMarker(a.pt, a.category === 'home' || a.category === 'destination' ? '#7d9bf0' : '#2fbf82', a.title, a.id, a.id === p.detailId)
-      }
-    }
-    if (!p.hasSelection) {
-      const drives = p.visible.filter((a) => a.kind === 'drive' && a.coords && a.coords.length > 1)
-      const oldest = drives[drives.length - 1], newest = drives[0]
-      if (oldest?.coords) addMarker(oldest.coords[0], '#e0223a', loc('departure'))
-      if (newest?.coords) addMarker(newest.coords[newest.coords.length - 1], '#111318', loc('arrival'))
-    }
-    ;(window as unknown as Record<string, unknown>).__dash = {
-      provider: 'baidu', routeFeatures: routeCount, markers: markerCount,
-      visible: p.visible.length, hasSelection: p.hasSelection, detailId: p.detailId,
-      ids: p.visible.map((a) => a.id),
-    }
+    overlaysRef.current?.sync(p.visible, p.hasSelection, p.detailId)
   }
 
   useEffect(() => {
@@ -141,6 +82,10 @@ const BaiduCanvas = forwardRef<MapHandle, CanvasProps>(function BaiduCanvas(prop
       sdkRef.current = sdk
       const map = new sdk.Map(container.current)
       mapRef.current = map
+      overlaysRef.current = new BaiduOverlays(map, sdk, point, (id) => propsRef.current.onOpenDetail(id), (overlays) => {
+        const p = propsRef.current
+        ;(window as unknown as Record<string, unknown>).__dash = { provider: 'baidu', overlays, visible: p.visible.length, ids: p.visible.map((a) => a.id) }
+      }, () => { setError(loc('baiduLoadError')); setLoading(false) })
       // A downloaded SDK does not mean the key is enabled or tiles can load.
       map.addEventListener('tilesloaded', () => {
         if (cancelled) return
@@ -164,6 +109,8 @@ const BaiduCanvas = forwardRef<MapHandle, CanvasProps>(function BaiduCanvas(prop
       cancelled = true
       observer?.disconnect()
       clearTimeout(readyTimeout)
+      overlaysRef.current?.dispose()
+      overlaysRef.current = null
       // An SDK rejected by Baidu authentication can throw during destruction.
       // Keep switching back to the other provider usable in that case.
       try { mapRef.current?.destroy() } catch { /* failed SDK cleanup */ }

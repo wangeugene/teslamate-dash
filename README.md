@@ -362,3 +362,22 @@ Baidu's built-in map attribution remains visible.
 A key rejected by Baidu may show Baidu's own application-disabled alert. Check
 the console's application/service status and domain restrictions; the UI also
 reports failure if map tiles do not load. You can switch back to OpenFreeMap.
+
+
+## Startup and map performance
+
+A normal visit starts on **Latest drive** and requests only the selected car's
+newest completed drive and its simplified trace (`GET /api/latest-drive?car_id=…`).
+The KPI cards describe that drive. An empty history produces an empty map;
+it does not fall back to downloading all history. **All**, **1Y**, **90D**,
+**30D**, and **Custom** explicitly load their historical ranges as before.
+Shared `?sel=…` links retain the historical selection view. Switching cars or
+ranges cancels pending requests and prevents stale responses from changing the
+new view. Historical routes can appear before a slower KPI query finishes.
+
+Baidu keeps unchanged route overlays across pages and detail changes. Each
+route has one casing and at most 24 speed-colour runs; the colour averaging
+preserves every simplified geometry point. SDK overlay additions/removals run
+in frame-budgeted batches. MapLibre is a separate, lazily downloaded bundle,
+so choosing Baidu does not download the unused MapLibre JavaScript. Baidu's own
+SDK, tiles, and network latency still affect a cold map load.

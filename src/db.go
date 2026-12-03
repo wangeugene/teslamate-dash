@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -219,6 +220,30 @@ SELECT LEAST(
 }
 
 // ---- activities ---------------------------------------------------------------
+
+func (d *DB) LatestDrive(ctx context.Context, r Range) (*Activity, error) {
+	var id int
+	err := d.pool.QueryRow(ctx, `SELECT id FROM drives
+WHERE end_date IS NOT NULL AND start_date >= $1 AND start_date < $2
+  AND ($3::int IS NULL OR car_id = $3)
+ORDER BY start_date DESC, id DESC LIMIT 1`, r.From, r.To, r.CarID).Scan(&id)
+	if err == pgx.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	acts, _, err := d.driveFeed(ctx, r, 1, r.To, &id)
+	if err != nil || len(acts) == 0 {
+		return nil, err
+	}
+	traces, err := d.traces(ctx, []int{id})
+	if err != nil {
+		return nil, err
+	}
+	acts[0].Coords = traces[id]
+	return &acts[0], nil
+}
 
 func (d *DB) Activities(ctx context.Context, r Range, limit int, before time.Time) ([]Activity, error) {
 	if before.IsZero() {

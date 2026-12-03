@@ -68,6 +68,12 @@ func registerAPI(mux *http.ServeMux, s Store, cfg Config) {
 		respond(w, v, err)
 	})
 
+	// Uncached so returning to the latest drive also sees a newly completed trip.
+	mux.HandleFunc("GET /api/latest-drive", func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.LatestDrive(r.Context(), parseRange(r))
+		respond(w, v, err)
+	})
+
 	// Detail payload for one activity (drive series / charge curve).
 	mux.HandleFunc("GET /api/activities/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if v, ok := cache.get(r.URL.RequestURI()); ok {

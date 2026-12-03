@@ -22,6 +22,7 @@ type Props = {
 }
 
 const RANGES: Array<[RangeKey, string]> = [
+  ['latest', loc('latestDrive')],
   ['all', loc('all')],
   ['1y', loc('oneYear')],
   ['90d', loc('ninetyDays')],

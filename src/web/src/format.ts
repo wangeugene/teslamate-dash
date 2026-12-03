@@ -1,7 +1,7 @@
 import type { Activity } from './api'
 import { loc } from './localization'
 
-export type RangeKey = 'all' | '1y' | '90d' | '30d' | 'custom'
+export type RangeKey = 'latest' | 'all' | '1y' | '90d' | '30d' | 'custom'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -32,6 +32,7 @@ export function rangeLabel(
   activities: Activity[],
 ): string {
   const now = new Date()
+  if (range === 'latest') return activities.length ? feedDate(activities[0].date) : loc('latestDrive')
   if (range === 'custom') return `${customFrom} → ${customTo}`
   if (range === '1y') return `${monthYear(daysAgo(365))} — ${monthYear(now)}`
   if (range === '90d') return `${MONTHS[daysAgo(90).getMonth()]} — ${monthYear(now)}`
