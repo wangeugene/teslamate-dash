@@ -18,7 +18,7 @@ function distanceSquared(a: BaiduPoint, b: BaiduPoint) {
 // A nearby road, bus stop, entrance or parking space is not a building name.
 const infrastructure = /公交|地铁|交通设施|道路|停车|出入口|充电站/
 const infrastructureName = /公交站|地铁站|停车场|停车位|出入口|入口|出口|售货车|路口|交叉口|桥|观礼台|雕塑|华表|石狮子|打卡点/
-const buildingName = /大厦|大楼|写字楼|商务楼|中心|公寓|小区|花园|家园|新村|酒店|宾馆|学校|大学|学院|医院|商场|广场|场馆|博物馆|图书馆|产业园|科技园|园区|宫|殿|寺|庙|塔|门$|[栋幢楼]$/
+const buildingName = /(?:大厦|大楼|写字楼|商务楼|中心|公寓|小区|花园|家园|新村|酒店|宾馆|学校|小学|中学|高中|幼儿园|大学|学院|医院|商场|广场|场馆|博物馆|图书馆|产业园|科技园|园区|宫|殿|寺|庙|塔|门|[栋幢楼])$/
 const buildingCategory = /房地产|教育培训|医疗|酒店|政府机构|文化传媒/
 
 export function formatBaiduLocation(result: GeocoderResult | null | undefined, point: BaiduPoint): string | null {
@@ -29,7 +29,9 @@ export function formatBaiduLocation(result: GeocoderResult | null | undefined, p
     if (!title || !p.point || !Number.isFinite(p.point.lng) || !Number.isFinite(p.point.lat)) return false
     if (distanceSquared(p.point, point) * 111320 ** 2 > 200 ** 2) return false
     if (infrastructure.test(tags) || infrastructureName.test(title) || title === street) return false
-    return buildingName.test(title) || buildingCategory.test(tags)
+    // A shop's parenthesized mall address does not make that shop a building.
+    const name = title.replace(/[（(][^()（）]*[）)]/g, '').trim()
+    return buildingName.test(name) || buildingCategory.test(tags)
   }).sort((a, b) => distanceSquared(a.point!, point) - distanceSquared(b.point!, point))
   const building = candidates[0]?.title?.trim() || ''
   // Do not substitute the full province/city address or invent a missing building.

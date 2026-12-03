@@ -17,7 +17,7 @@ test('formats street and nearest suitable building, excluding transport infrastr
     address: '北京市某区某街道123号',
     addressComponents: { street: '测试路', city: '北京市', streetNumber: '123号' },
     surroundingPois: [poi('较远大厦', .001), poi('最近公交站', .00001, ['交通设施']),
-      poi('外金水桥', .00002, ['旅游景点']), poi('普通商店', .00003, ['购物']), poi('最近大厦-停车场', .00002), poi('最近大厦', .0001), poi('更近地铁站', .00003, ['交通设施'])],
+      poi('外金水桥', .00002, ['旅游景点']), poi('普通商店', .00003, ['购物']), poi('服装店(某购物中心店)', .00001, ['购物']), poi('购物中心-首饰店', .00001, ['购物']), poi('最近大厦-停车场', .00002), poi('最近大厦', .0001), poi('更近地铁站', .00003, ['交通设施'])],
   }
   assert.equal(formatBaiduLocation(result, point), '测试路, 最近大厦')
   assert.equal(result.surroundingPois[0].title, '较远大厦')
