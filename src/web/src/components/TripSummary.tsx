@@ -1,3 +1,4 @@
+import ActivityTitle from './ActivityTitle'
 import { useState } from 'react'
 import type { Activity } from '../api'
 import { fmtHShort, fmtInt, kmToUnit } from '../format'
@@ -25,9 +26,9 @@ export default function TripSummary({ acts, units, onClose, onFitRoute, selected
 
   const first = acts[0]
   const last = acts[acts.length - 1]
-  const origin = (drives[0] ?? first)?.title.split(' → ')[0] ?? '—'
+  const origin = drives[0] ?? first
   const lastDrive = drives[drives.length - 1]
-  const dest = lastDrive ? lastDrive.title.split(' → ')[1] : last?.title ?? '—'
+  const dest = lastDrive ?? last
   const originSoc = (drives[0] ?? first)?.socStart ?? 0
   const destSoc = last?.socEnd ?? 0
 
@@ -70,7 +71,7 @@ export default function TripSummary({ acts, units, onClose, onFitRoute, selected
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--muted)' }}>{loc('tripSummary')}</div>
-          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-strong)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{dest}</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-strong)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{dest ? <ActivityTitle activity={dest} endpoint="end" /> : '—'}</div>
         </div>
         <div style={{ textAlign: 'right', flex: '0 0 auto' }}>
           <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 17, fontWeight: 600, color: 'var(--text-strong)' }}>{fmtHShort(driveMin + chargeMin)}</div>
@@ -134,7 +135,7 @@ export default function TripSummary({ acts, units, onClose, onFitRoute, selected
           <div style={{ position: 'relative', marginBottom: 4 }}>
             <span style={{ position: 'absolute', left: -22, top: 2, width: 14, height: 14, borderRadius: '50%', background: '#e0223a', border: '3px solid var(--panel)', boxShadow: '0 0 0 2px rgba(224,34,58,0.5)' }} />
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' }}>{origin}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' }}>{origin ? <ActivityTitle activity={origin} endpoint="start" /> : '—'}</div>
               <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 12, color: 'var(--legend)' }}>{originSoc}%</div>
             </div>
             <div style={{ fontSize: 11, color: 'var(--muted)' }}>{loc('departure')}</div>
@@ -160,7 +161,7 @@ export default function TripSummary({ acts, units, onClose, onFitRoute, selected
                       </div>
                       <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>{fmtHShort(a.durMin)}</span>
                     </div>
-                    <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--title)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.title}</div>
+                    <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--title)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><ActivityTitle activity={a} /></div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
                       <div style={{ flex: 1, position: 'relative', height: 9, borderRadius: 5, background: 'var(--input)', overflow: 'hidden' }}>
                         <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${dLo}%`, width: `${dHi - dLo}%`, background: 'linear-gradient(90deg, #7d9bf0, rgba(125,155,240,0.35))', borderRadius: 5 }} />
@@ -201,7 +202,7 @@ export default function TripSummary({ acts, units, onClose, onFitRoute, selected
                     </div>
                     <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>{fmtHShort(a.durMin)}</span>
                   </div>
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--title)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.title}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--title)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><ActivityTitle activity={a} /></div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
                     <div style={{ flex: 1, position: 'relative', height: 9, borderRadius: 5, background: 'var(--input)', overflow: 'hidden' }}>
                       <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${socLo}%`, width: `${socHi - socLo}%`, background: '#3ecf8e', borderRadius: 5 }} />
@@ -223,7 +224,7 @@ export default function TripSummary({ acts, units, onClose, onFitRoute, selected
               <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 1v10M2 1.5h7l-1.5 2.2L9 6H2" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinejoin="round" /></svg>
             </span>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' }}>{dest}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' }}>{dest ? <ActivityTitle activity={dest} endpoint="end" /> : '—'}</div>
               <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 12, color: 'var(--legend)' }}>{destSoc}%</div>
             </div>
             <div style={{ fontSize: 11, color: 'var(--muted)' }}>{loc('arrival')}</div>

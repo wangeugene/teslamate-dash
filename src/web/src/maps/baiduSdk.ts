@@ -1,5 +1,9 @@
-// Small typed boundary around Baidu JSAPI; loaded only after selecting Baidu.
+// Small typed boundary around Baidu JSAPI; loaded on demand for maps or labels.
 export type BaiduPoint = { lng: number; lat: number }
+export type GeocoderResult = {
+  addressComponents?: { street?: string }
+  surroundingPois?: Array<{ title?: string; point?: BaiduPoint; tags?: string[] }>
+}
 export type Overlay = { addEventListener: (type: string, handler: () => void) => void }
 export type BaiduMap = {
   addEventListener: (type: string, handler: () => void) => void
@@ -16,6 +20,10 @@ export type BaiduMap = {
   destroy: () => void
 }
 export type BaiduSdk = {
+  Geocoder: new () => {
+    getLocation: (point: BaiduPoint, callback: (result?: GeocoderResult | null) => void,
+      options: { poiRadius: number; numPois: number }) => void
+  }
   Map: new (container: HTMLElement) => BaiduMap
   Point: new (lng: number, lat: number) => BaiduPoint
   Size: new (width: number, height: number) => object

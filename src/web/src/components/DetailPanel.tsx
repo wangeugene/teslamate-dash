@@ -1,3 +1,4 @@
+import ActivityTitle from './ActivityTitle'
 import { useEffect, useState } from 'react'
 import { api, type ActivityDetail, type CurvePoint, type SeriesPoint } from '../api'
 import { feedDate, fmtHShort, fmtInt, kmToUnit } from '../format'
@@ -128,7 +129,7 @@ export default function DetailPanel({ id, units, onClose, onPrev, onNext }: Prop
             <span style={{ fontSize: 11, color: 'var(--muted)', fontFamily: "'JetBrains Mono',monospace" }}>{d ? feedDate(d.date) : ''}</span>
           </div>
           <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-strong)', marginTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {d?.title ?? (error ? loc('notFound') : loc('loading'))}
+            {d ? <ActivityTitle activity={d} /> : error ? loc('notFound') : loc('loading')}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 4, flex: '0 0 auto' }}>

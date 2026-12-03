@@ -46,6 +46,9 @@ export type Activity = {
   coords?: number[][]
   /** [lng, lat] */
   pt?: number[]
+  /** Exact WGS84 boundary positions [lng, lat], also available in detail. */
+  startPt?: number[]
+  endPt?: number[]
   durMin: number
   socStart: number
   socEnd: number

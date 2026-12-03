@@ -359,6 +359,27 @@ not a surveyed-accuracy transform. Driving routes, speed colours, charging
 markers, marker/route clicks, zoom, and route fitting use the selected renderer.
 Baidu's built-in map attribution remains visible.
 
+When the interface language is Simplified Chinese and a browser AK is configured,
+visible drive rows and open detail/trip panels use the JavaScript API's
+[reverse geocoder](https://lbsyun.baidu.com/docs/jsapi?title=jsapi4%2Fguide%2Flbs%2Fgeocoord).
+This also works with the OpenFreeMap renderer selected. Exact start/end WGS84
+positions from TeslaMate are converted locally into BD09 for the lookup; no
+TeslaMate address records are changed. Labels contain only `street, nearest
+building`, using suitable named POIs within 200 m. Roads, bridges, stops,
+entrances, parking and ordinary shop POIs are excluded. Building classification
+and completeness depend on Baidu's POI data: a missing building is omitted;
+a failed lookup preserves the recorded label (or localized unknown location).
+Chinese feed rows show start and end on separate lines; hover for the full title.
+
+Lookups run after rendering, only for visible labels and endpoints in China's
+coordinate bounds. A two-worker queue starts at most four requests per second,
+deduplicates repeated endpoints, cancels queued work when hidden, and retains
+at most 512 results in memory for this browser session. Failures are temporarily
+cached and repeated failures pause new lookups for a minute. No coordinates or
+labels are saved in localStorage. Other interface languages do not request
+Baidu reverse geocoding. Only requested endpoint coordinates are sent to Baidu,
+not every point along a drive.
+
 A key rejected by Baidu may show Baidu's own application-disabled alert. Check
 the console's application/service status and domain restrictions; the UI also
 reports failure if map tiles do not load. You can switch back to OpenFreeMap.

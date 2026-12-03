@@ -11,6 +11,7 @@ import DetailPanel from './components/DetailPanel'
 import TripSummary from './components/TripSummary'
 import type { MapProvider } from './maps/types'
 import { loadDashboard } from './history'
+import { GeocodingKey } from './components/ActivityTitle'
 
 export type TypeFilter = 'all' | 'drive' | 'charge'
 
@@ -205,6 +206,7 @@ export default function App() {
   }
 
   return (
+    <GeocodingKey.Provider value={config.baidu_map_key ?? ''}>
     <div style={{ height: '100vh', width: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)', overflow: 'hidden' }}>
       <Header
         cars={cars}
@@ -311,5 +313,6 @@ export default function App() {
         {loc('footer')}
       </footer>
     </div>
+    </GeocodingKey.Provider>
   )
 }

@@ -1,3 +1,4 @@
+import ActivityTitle from './ActivityTitle'
 import type { Activity } from '../api'
 import type { TypeFilter } from '../App'
 import { feedDate } from '../format'
@@ -133,7 +134,7 @@ export default function ActivityFeed(p: Props) {
                   )}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--title)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.title}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--title)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><ActivityTitle activity={a} multiline /></div>
                   <div style={{ fontSize: 11, color: 'var(--muted)', fontFamily: "'JetBrains Mono',monospace" }}>{a.sub}</div>
                 </div>
                 <div style={{ textAlign: 'right', flex: '0 0 auto' }}>

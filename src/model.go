@@ -88,14 +88,17 @@ type Activity struct {
 	Km       float64     `json:"km,omitempty"`
 	Coords   [][]float64 `json:"coords,omitempty"`
 	Pt       []float64   `json:"pt,omitempty"`
-	DurMin   int         `json:"durMin"`
-	SocStart int         `json:"socStart"`
-	SocEnd   int         `json:"socEnd"`
-	KWh      float64     `json:"kWh"`
-	AvgKmh   float64     `json:"avgKmh,omitempty"`  // drives
-	MaxKmh   float64     `json:"maxKmh,omitempty"`  // drives
-	EffWhKm  float64     `json:"effWhKm,omitempty"` // drives
-	PeakKw   float64     `json:"peakKw,omitempty"`  // charges
+	// Exact boundary positions in WGS84, independent of the simplified trace.
+	StartPt  []float64 `json:"startPt,omitempty"`
+	EndPt    []float64 `json:"endPt,omitempty"`
+	DurMin   int       `json:"durMin"`
+	SocStart int       `json:"socStart"`
+	SocEnd   int       `json:"socEnd"`
+	KWh      float64   `json:"kWh"`
+	AvgKmh   float64   `json:"avgKmh,omitempty"`  // drives
+	MaxKmh   float64   `json:"maxKmh,omitempty"`  // drives
+	EffWhKm  float64   `json:"effWhKm,omitempty"` // drives
+	PeakKw   float64   `json:"peakKw,omitempty"`  // charges
 }
 
 // Detail is the activity-panel payload: the feed fields plus chart data.
