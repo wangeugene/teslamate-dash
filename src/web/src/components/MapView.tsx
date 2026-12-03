@@ -48,7 +48,7 @@ const MapView = forwardRef<MapHandle, Props>(function MapView(props, ref) {
         aria-expanded={!sidebarCollapsed}
         aria-controls="activity-sidebar"
         onClick={onToggleSidebar}
-        style={{ ...glass, position: 'absolute', top: 16, left: 12, zIndex: 5, width: 36, height: 36, borderRadius: 9, cursor: 'pointer', color: 'var(--text)', display: 'grid', placeItems: 'center' }}
+        style={{ ...glass, position: 'absolute', top: 16, left: canvasProps.panelOpen ? 406 : 12, zIndex: 5, width: 36, height: 36, borderRadius: 9, cursor: 'pointer', color: 'var(--text)', display: 'grid', placeItems: 'center' }}
       >
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none">
           <rect x="2" y="3" width="16" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />
