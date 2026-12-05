@@ -1,7 +1,7 @@
 {
   "oneYear": "1Г",
   "ninetyDays": "90Д",
-  "thirtyDays": "30Д",
+  "rangeDays": "{{days}}Д",
   "all": "Все",
   "loading": "Загрузка…",
   "notFound": "Не найдено",

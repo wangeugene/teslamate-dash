@@ -6,7 +6,7 @@
   "latestDrive": "最近行程",
   "oneYear": "1年",
   "ninetyDays": "90天",
-  "thirtyDays": "30天",
+  "rangeDays": "{{days}}天",
   "all": "全部",
   "loading": "正在加载…",
   "notFound": "未找到",

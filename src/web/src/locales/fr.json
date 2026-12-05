@@ -1,7 +1,7 @@
 {
   "oneYear": "1A",
   "ninetyDays": "90J",
-  "thirtyDays": "30J",
+  "rangeDays": "{{days}}J",
   "all": "Tout",
   "loading": "Chargement…",
   "notFound": "Introuvable",

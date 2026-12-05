@@ -1,7 +1,7 @@
 {
   "oneYear": "1V",
   "ninetyDays": "90P",
-  "thirtyDays": "30P",
+  "rangeDays": "{{days}}P",
   "all": "Kaikki",
   "loading": "Ladataan…",
   "notFound": "Ei löytynyt",

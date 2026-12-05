@@ -1,7 +1,7 @@
 {
   "oneYear": "1年",
   "ninetyDays": "90日",
-  "thirtyDays": "30日",
+  "rangeDays": "{{days}}日",
   "all": "すべて",
   "loading": "読み込み中…",
   "notFound": "見つかりません",

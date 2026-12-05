@@ -1,7 +1,7 @@
 {
   "oneYear": "1R",
   "ninetyDays": "90D",
-  "thirtyDays": "30D",
+  "rangeDays": "{{days}}D",
   "all": "Wszystko",
   "loading": "Ładowanie…",
   "notFound": "Nie znaleziono",

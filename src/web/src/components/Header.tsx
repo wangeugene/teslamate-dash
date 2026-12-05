@@ -26,8 +26,8 @@ const RANGES: Array<[RangeKey, string]> = [
   ['all', loc('all')],
   ['1y', loc('oneYear')],
   ['90d', loc('ninetyDays')],
-  ['30d', loc('thirtyDays')],
-  ['1d', '1D'],
+  ['30d', loc('rangeDays', { days: 30 })],
+  ['1d', loc('rangeDays', { days: 1 })],
 ]
 
 const QUICK: Array<[string, number]> = [
