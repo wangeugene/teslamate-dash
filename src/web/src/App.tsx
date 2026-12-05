@@ -9,13 +9,16 @@ import SelectionBar from './components/SelectionBar'
 import MapView, { type MapHandle } from './components/MapView'
 import DetailPanel from './components/DetailPanel'
 import TripSummary from './components/TripSummary'
-
-const FEED_LIMIT = 200
+import type { MapProvider } from './maps/types'
+import { loadDashboard } from './history'
+import { GeocodingKey } from './components/ActivityTitle'
 
 export type TypeFilter = 'all' | 'drive' | 'charge'
 
 function computeWindow(range: RangeKey, from: string, to: string): Window {
   switch (range) {
+    case '1d':
+    case 'latest':
     case 'all':
       return {}
     case '1y':
@@ -33,13 +36,18 @@ export type Theme = 'dark' | 'light'
 
 export default function App() {
   const [config, setConfig] = useState<AppConfig | null>(null)
+  const [mapProvider, setMapProvider] = useState<MapProvider>(() =>
+    localStorage.getItem('tc-map-provider') === 'baidu' ? 'baidu' : 'openfreemap',
+  )
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem('tc-theme') === 'light' ? 'light' : 'dark',
   )
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('tc-sidebar-collapsed') === 'true')
+  const [resolvedDay, setResolvedDay] = useState<string | undefined>()
   const [cars, setCars] = useState<Car[]>([])
   const [carId, setCarId] = useState<number | null>(null)
 
-  const [range, setRange] = useState<RangeKey>('all')
+  const [range, setRange] = useState<RangeKey>(() => new URLSearchParams(location.search).get('sel') ? 'all' : 'latest')
   const [applied, setApplied] = useState({ from: isoDay(daysAgo(18)), to: isoDay(new Date()) })
 
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
@@ -53,10 +61,6 @@ export default function App() {
   const pendingShareRef = useRef<string[] | null>(
     new URLSearchParams(location.search).get('sel')?.split(',').filter(Boolean) ?? null,
   )
-  // Without a shared link, the server's featured selection (demo mode's
-  // showcase trip) is preselected once on the first feed load.
-  const featuredDoneRef = useRef(false)
-
   const [summary, setSummary] = useState<Summary | null>(null)
   const [activities, setActivities] = useState<Activity[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -65,10 +69,16 @@ export default function App() {
 
   const mapRef = useRef<MapHandle>(null)
 
+  useEffect(() => { localStorage.setItem('tc-sidebar-collapsed', String(sidebarCollapsed)) }, [sidebarCollapsed])
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('tc-theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    localStorage.setItem('tc-map-provider', mapProvider)
+  }, [mapProvider])
 
   useEffect(() => {
     Promise.all([api.config(), api.cars()])
@@ -86,54 +96,36 @@ export default function App() {
     [range, applied],
   )
 
-  // Fetch the summary plus the FULL feed for the range: the first page renders
-  // immediately, then older pages stream in until the range is exhausted, so
-  // All / 1Y really show everything. Each page is cursor-keyed (before=) and
-  // served from the backend's short TTL cache on repeat visits.
   useEffect(() => {
     if (!config) return
-    let stale = false
+    const controller = new AbortController()
     setError(null)
     setHistoryLoading(true)
-    ;(async () => {
-      try {
-        const [s, first] = await Promise.all([api.summary(carId, win), api.activities(carId, win)])
-        if (stale) return
-        setSummary(s)
-        setActivities(first)
-        setFitVersion((v) => v + 1)
-        if (pendingShareRef.current) {
-          setSelected(pendingShareRef.current)
-          pendingShareRef.current = null
-          featuredDoneRef.current = true
-        } else if (!featuredDoneRef.current) {
-          featuredDoneRef.current = true
-          if (config.featured_sel?.length) setSelected(config.featured_sel)
-        }
-
-        let all = first
-        let page = first
-        while (page.length === FEED_LIMIT) {
-          const more = await api.activities(carId, win, page[page.length - 1].date)
-          if (stale) return
-          const seen = new Set(all.map((a) => a.id))
-          const fresh = more.filter((a) => !seen.has(a.id))
-          if (!fresh.length) break
-          all = [...all, ...fresh]
-          setActivities(all)
-          page = more
-        }
-        if (all.length > first.length) setFitVersion((v) => v + 1)
-      } catch (e) {
-        if (!stale) setError(String(e))
-      } finally {
-        if (!stale) setHistoryLoading(false)
+    setActivities([])
+    setSummary(null)
+    setResolvedDay(undefined)
+    setSelected([])
+    setDetailId(null)
+    setShowTrip(false)
+    anchorRef.current = null
+    loadDashboard(api, carId, win, range === 'latest' ? 'latest' : range === '1d' ? 'day' : 'history', controller.signal, (page, fit) => {
+      setActivities(page)
+      if (fit) setFitVersion((value) => value + 1)
+      if (pendingShareRef.current) {
+        setSelected(pendingShareRef.current)
+        pendingShareRef.current = null
       }
-    })()
-    return () => {
-      stale = true
-    }
-  }, [config, carId, win])
+    }, setSummary, (day) => setResolvedDay(day?.date)).catch((err) => {
+      if (!controller.signal.aborted) {
+        setError(String(err))
+        controller.abort()
+        setHistoryLoading(false)
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) setHistoryLoading(false)
+    })
+    return () => controller.abort()
+  }, [config, carId, win, range])
 
   const units = config?.units ?? 'km'
 
@@ -214,13 +206,18 @@ export default function App() {
   }
 
   return (
+    <GeocodingKey.Provider value={config.baidu_map_key ?? ''}>
     <div style={{ height: '100vh', width: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)', overflow: 'hidden' }}>
       <Header
         cars={cars}
         carId={carId}
         onPickCar={pickCar}
         range={range}
-        onPickRange={setRange}
+        onPickRange={(next) => {
+          setRange(next)
+          if (next === 'latest' || next === '1d') setTypeFilter('all')
+          if (next === '1d') setHideHomeDest(false)
+        }}
         applied={applied}
         onApplyCustom={(from, to) => {
           setApplied({ from, to })
@@ -228,14 +225,17 @@ export default function App() {
         }}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        mapProvider={mapProvider === 'baidu' && config.baidu_map_key ? 'baidu' : 'openfreemap'}
+        onPickMapProvider={setMapProvider}
+        baiduAvailable={Boolean(config.baidu_map_key)}
       />
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-        <aside style={{ flex: '0 0 auto', width: 384, background: 'var(--panel)', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <aside id="activity-sidebar" aria-label={loc('recentActivity')} hidden={sidebarCollapsed} style={{ flex: '0 0 auto', width: 384, background: 'var(--panel)', borderRight: '1px solid var(--border)', display: sidebarCollapsed ? 'none' : 'flex', flexDirection: 'column', minHeight: 0 }}>
           <KpiGrid
             summary={summary}
             units={units}
-            label={rangeLabel(range, applied.from, applied.to, activities)}
+            label={rangeLabel(range, applied.from, applied.to, activities, resolvedDay)}
           />
           <ActivityFeed
             activities={filtered}
@@ -270,7 +270,11 @@ export default function App() {
 
         <MapView
           ref={mapRef}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={() => setSidebarCollapsed((value) => !value)}
           styleUrl={config.map_style_url}
+          provider={mapProvider === 'baidu' && config.baidu_map_key ? 'baidu' : 'openfreemap'}
+          baiduKey={config.baidu_map_key ?? ''}
           allActivities={activities}
           fitVersion={fitVersion}
           visible={mapActs}
@@ -309,5 +313,6 @@ export default function App() {
         {loc('footer')}
       </footer>
     </div>
+    </GeocodingKey.Provider>
   )
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -220,6 +221,41 @@ SELECT LEAST(
 
 // ---- activities ---------------------------------------------------------------
 
+func (d *DB) LatestActivityDate(ctx context.Context, carID *int) (time.Time, error) {
+	var latest *time.Time
+	err := d.pool.QueryRow(ctx, `SELECT GREATEST(
+ (SELECT max(start_date) FROM drives WHERE $1::int IS NULL OR car_id = $1),
+ (SELECT max(start_date) FROM charging_processes WHERE $1::int IS NULL OR car_id = $1))`, carID).Scan(&latest)
+	if err != nil || latest == nil {
+		return time.Time{}, err
+	}
+	return *latest, nil
+}
+
+func (d *DB) LatestDrive(ctx context.Context, r Range) (*Activity, error) {
+	var id int
+	err := d.pool.QueryRow(ctx, `SELECT id FROM drives
+WHERE end_date IS NOT NULL AND start_date >= $1 AND start_date < $2
+  AND ($3::int IS NULL OR car_id = $3)
+ORDER BY start_date DESC, id DESC LIMIT 1`, r.From, r.To, r.CarID).Scan(&id)
+	if err == pgx.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	acts, _, err := d.driveFeed(ctx, r, 1, r.To, &id)
+	if err != nil || len(acts) == 0 {
+		return nil, err
+	}
+	traces, err := d.traces(ctx, []int{id})
+	if err != nil {
+		return nil, err
+	}
+	acts[0].Coords = traces[id]
+	return &acts[0], nil
+}
+
 func (d *DB) Activities(ctx context.Context, r Range, limit int, before time.Time) ([]Activity, error) {
 	if before.IsZero() {
 		before = r.To
@@ -264,7 +300,8 @@ SELECT d.id, d.start_date, COALESCE(d.distance,0)::float8, COALESCE(d.duration_m
        COALESCE(sg.name, sa.city, sa.name, 'Unknown'),
        COALESCE(eg.name, ea.city, ea.name, 'Unknown'),
        COALESCE(sp.battery_level, 0), COALESCE(ep.battery_level, 0),
-       (GREATEST(0, COALESCE(d.start_ideal_range_km - d.end_ideal_range_km, 0)) * COALESCE(cr.efficiency, 0))::float8
+       (GREATEST(0, COALESCE(d.start_ideal_range_km - d.end_ideal_range_km, 0)) * COALESCE(cr.efficiency, 0))::float8,
+       sp.longitude::float8, sp.latitude::float8, ep.longitude::float8, ep.latitude::float8
 FROM drives d
 LEFT JOIN geofences sg ON sg.id = d.start_geofence_id
 LEFT JOIN geofences eg ON eg.id = d.end_geofence_id
@@ -291,8 +328,9 @@ LIMIT $5`
 		var start time.Time
 		var km, speedMax, kwh float64
 		var from, to string
+		var startLng, startLat, endLng, endLat *float64
 		if err := rows.Scan(&id, &start, &km, &durMin, &speedMax, &from, &to,
-			&socStart, &socEnd, &kwh); err != nil {
+			&socStart, &socEnd, &kwh, &startLng, &startLat, &endLng, &endLat); err != nil {
 			return nil, nil, err
 		}
 		aid := fmt.Sprintf("d%d", id)
@@ -303,12 +341,21 @@ LIMIT $5`
 			Sub:   fmtDriveSub(durMin, speedMax, d.units),
 			Right: fmtDistance(km, d.units),
 			Date:  start, Km: km,
+			StartPt: endpointPoint(startLng, startLat), EndPt: endpointPoint(endLng, endLat),
 			DurMin: durMin, SocStart: socStart, SocEnd: socEnd,
 			KWh: math.Round(kwh*10) / 10, AvgKmh: avgSpeedKmh(km, durMin), MaxKmh: speedMax,
 			EffWhKm: efficiencyWhKm(kwh, km),
 		})
 	}
 	return out, ids, rows.Err()
+}
+
+// A missing boundary must not become the valid-looking coordinate (0, 0).
+func endpointPoint(lng, lat *float64) []float64 {
+	if lng == nil || lat == nil {
+		return nil
+	}
+	return []float64{*lng, *lat}
 }
 
 func (d *DB) chargeFeed(ctx context.Context, r Range, limit int, before time.Time, onlyID *int) ([]Activity, error) {

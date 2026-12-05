@@ -1,7 +1,12 @@
 {
+  "latestDay": "最近有记录的一天",
+  "showSidebar": "展开活动面板",
+  "hideSidebar": "收起活动面板",
+
+  "latestDrive": "最近行程",
   "oneYear": "1年",
   "ninetyDays": "90天",
-  "thirtyDays": "30天",
+  "rangeDays": "{{days}}天",
   "all": "全部",
   "loading": "正在加载…",
   "notFound": "未找到",
@@ -89,5 +94,11 @@
   "share": "分享",
   "durationHours": "{{hours}}小时{{minutes}}分钟",
   "durationMinutes": "{{minutes}}分钟",
-  "footer": "TeslaMate 只读仪表板 · 数据保留在您的设备上 · 地图瓦片从配置的服务器加载。"
+  "footer": "TeslaMate 只读仪表板 · 地图由所选服务商提供。",
+  "mapProvider": "地图服务商",
+  "baiduMaps": "百度地图",
+  "baiduNotConfigured": "此服务器尚未配置百度地图。",
+  "loadingBaidu": "正在加载百度地图…",
+  "retryMap": "重试",
+  "baiduLoadError": "百度地图加载失败。请检查应用是否启用、浏览器密钥、域名白名单和网络，或切换至 OpenFreeMap。"
 }

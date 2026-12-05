@@ -332,3 +332,93 @@ Tesla, Inc. This project only reads data you already collect with TeslaMate.
 Copyright (c) 2026 Greg Maslowski.
 
 Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See [`LICENSE`](LICENSE).
+
+
+## Baidu Maps (optional)
+
+Set the **runtime** environment variable `BMAP_KEY` to a Baidu Maps JavaScript
+API browser AK, then restart the dashboard container. In the top-right
+**Custom → Map provider** selector, choose **Baidu Maps** or **OpenFreeMap**.
+The choice applies immediately and is remembered in this browser; dates,
+selected activities, and the detail panel are preserved when switching.
+Baidu is unavailable in the selector when no key is configured.
+
+Enable the key's application and JavaScript API service in the
+[Baidu console](https://lbsyun.baidu.com/apiconsole/key), and restrict its allowed
+Referer domains to the dashboard hostname (and localhost when testing locally).
+A browser AK is delivered through `/api/config` to dashboard visitors and used
+by Baidu's SDK; it is not a server secret. Keep it out of Git and container
+build arguments. Continue protecting the dashboard with your reverse proxy's
+authentication. Baidu's SDK contacts Baidu servers for maps and related requests.
+
+TeslaMate database and API coordinates remain WGS84. The Baidu renderer uses a
+local approximate WGS84 → GCJ02 → BD09 conversion within China's standard
+bounding rectangle. Overseas coordinates pass through unchanged. This does not
+call Baidu's coordinate conversion endpoint for each historical point and is
+not a surveyed-accuracy transform. Driving routes, speed colours, charging
+markers, marker/route clicks, zoom, and route fitting use the selected renderer.
+Baidu's built-in map attribution remains visible.
+
+When the interface language is Simplified Chinese and a browser AK is configured,
+visible drive rows and open detail/trip panels use the JavaScript API's
+[reverse geocoder](https://lbsyun.baidu.com/docs/jsapi?title=jsapi4%2Fguide%2Flbs%2Fgeocoord).
+This also works with the OpenFreeMap renderer selected. Exact start/end WGS84
+positions from TeslaMate are converted locally into BD09 for the lookup; no
+TeslaMate address records are changed. Labels contain only `street, nearest
+building`, using suitable named POIs within 200 m. Roads, bridges, stops,
+entrances, parking and ordinary shop POIs are excluded. Building classification
+and completeness depend on Baidu's POI data: a missing building is omitted;
+a failed lookup preserves the recorded label (or localized unknown location).
+Chinese feed rows show start and end on separate lines; hover for the full title.
+
+Lookups run after rendering, only for visible labels and endpoints in China's
+coordinate bounds. A two-worker queue starts at most four requests per second,
+deduplicates repeated endpoints, cancels queued work when hidden, and retains
+at most 512 results in memory for this browser session. Failures are temporarily
+cached and repeated failures pause new lookups for a minute. No coordinates or
+labels are saved in localStorage. Other interface languages do not request
+Baidu reverse geocoding. Only requested endpoint coordinates are sent to Baidu,
+not every point along a drive.
+
+A key rejected by Baidu may show Baidu's own application-disabled alert. Check
+the console's application/service status and domain restrictions; the UI also
+reports failure if map tiles do not load. You can switch back to OpenFreeMap.
+
+
+## Startup and map performance
+
+A normal visit starts on **Latest drive** and requests only the selected car's
+newest completed drive and its simplified trace (`GET /api/latest-drive?car_id=…`).
+The KPI cards describe that drive. An empty history produces an empty map;
+it does not fall back to downloading all history. **All**, **1Y**, **90D**,
+**30D**, and **Custom** explicitly load their historical ranges as before.
+Shared `?sel=…` links retain the historical selection view. Switching cars or
+ranges cancels pending requests and prevents stale responses from changing the
+new view. Historical routes can appear before a slower KPI query finishes.
+
+Baidu keeps unchanged route overlays across pages and detail changes. Each
+route has one casing and at most 24 speed-colour runs; the colour averaging
+preserves every simplified geometry point. SDK overlay additions/removals run
+in frame-budgeted batches. MapLibre is a separate, lazily downloaded bundle,
+so choosing Baidu does not download the unused MapLibre JavaScript. Baidu's own
+SDK, tiles, and network latency still affect a cold map load.
+
+
+## Sidebar and latest recorded day
+
+Use the panel icon at the map's upper-left edge to hide or restore the activity
+sidebar. The map expands into the freed space. The collapsed preference is
+remembered per browser; toggling does not refetch history or clear selections.
+
+The **1D** button after **30D** displays drives and charging whose start times
+fall on the selected car's latest recorded calendar date. It finds the latest
+start time across both drives and charging, so a newer charging-only date is
+included. It uses the browser's IANA time zone, with midnight-to-midnight bounds
+(including daylight-saving days), rather than the current date or a rolling
+24-hour period. Empty cars remain empty. The overview shows the resolved date;
+**Latest drive** remains the initial view.
+
+`GET /api/latest-day?car_id=…&timezone=Asia%2FShanghai` returns `{date,from,to,timezone}`
+with an exclusive RFC3339 `to` bound, or `null` for an empty car. Invalid time
+zones return 400. The frontend uses these bounds for the existing paginated
+activity and summary APIs, loading the entire day without fetching all history.

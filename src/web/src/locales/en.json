@@ -1,7 +1,12 @@
 {
+  "latestDay": "Latest recorded day",
+  "showSidebar": "Show activity panel",
+  "hideSidebar": "Hide activity panel",
+
+  "latestDrive": "Latest drive",
   "oneYear": "1Y",
   "ninetyDays": "90D",
-  "thirtyDays": "30D",
+  "rangeDays": "{{days}}D",
   "all": "All",
   "loading": "Loading…",
   "notFound": "Not found",
@@ -89,5 +94,11 @@
   "share": "Share",
   "durationHours": "{{hours}}h {{minutes}}m",
   "durationMinutes": "{{minutes}}m",
-  "footer": "Read-only dashboard for TeslaMate · Your data stays on your machine · Basemap tiles load from the configured tile server."
+  "footer": "Read-only dashboard for TeslaMate · Maps loaded from your selected provider.",
+  "mapProvider": "Map provider",
+  "baiduMaps": "Baidu Maps",
+  "baiduNotConfigured": "Baidu Maps is not configured for this server.",
+  "loadingBaidu": "Loading Baidu Maps…",
+  "retryMap": "Retry",
+  "baiduLoadError": "Baidu Maps could not load. Check that the application is enabled, the browser key and allowed domains are correct, and the network is available, or switch to OpenFreeMap."
 }

@@ -2,6 +2,7 @@ export type AppConfig = {
   title: string
   units: 'km' | 'mi'
   map_style_url: string
+  baidu_map_key?: string
   demo: boolean
   featured_sel?: string[] | null
 }
@@ -45,6 +46,9 @@ export type Activity = {
   coords?: number[][]
   /** [lng, lat] */
   pt?: number[]
+  /** Exact WGS84 boundary positions [lng, lat], also available in detail. */
+  startPt?: number[]
+  endPt?: number[]
   durMin: number
   socStart: number
   socEnd: number
@@ -66,10 +70,12 @@ export type ActivityDetail = Activity & {
   rangeAddedKm?: number
 }
 
+export type LatestDay = { date: string; from: string; to: string; timezone: string }
+
 export type Window = { from?: string; to?: string }
 
-async function get<T>(url: string): Promise<T> {
-  const res = await fetch(url)
+async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, { signal })
   if (!res.ok) throw new Error(`${url}: ${res.status}`)
   return res.json()
 }
@@ -87,8 +93,12 @@ function query(carId: number | null, win: Window, extra: Record<string, string> 
 export const api = {
   config: () => get<AppConfig>('/api/config'),
   cars: () => get<Car[]>('/api/cars'),
-  summary: (carId: number | null, win: Window) => get<Summary>(`/api/summary${query(carId, win)}`),
-  activities: (carId: number | null, win: Window, before?: string) =>
-    get<Activity[]>(`/api/activities${query(carId, win, before ? { before } : {})}`),
+  latestDay: (carId: number | null, signal?: AbortSignal) =>
+    get<LatestDay | null>(`/api/latest-day${query(carId, {}, { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' })}`, signal),
+  latestDrive: (carId: number | null, signal?: AbortSignal) =>
+    get<Activity | null>(`/api/latest-drive${query(carId, {})}`, signal),
+  summary: (carId: number | null, win: Window, signal?: AbortSignal) => get<Summary>(`/api/summary${query(carId, win)}`, signal),
+  activities: (carId: number | null, win: Window, before?: string, signal?: AbortSignal) =>
+    get<Activity[]>(`/api/activities${query(carId, win, before ? { before } : {})}`, signal),
   detail: (id: string) => get<ActivityDetail>(`/api/activities/${encodeURIComponent(id)}`),
 }

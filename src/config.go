@@ -15,6 +15,7 @@ type Config struct {
 	Demo        bool
 	Units       string // "km" or "mi"
 	MapStyleURL string
+	BaiduMapKey string // Browser AK, intentionally exposed to the authenticated frontend.
 	Title       string
 
 	dbHost string
@@ -33,6 +34,7 @@ func loadConfig() Config {
 		Port:        firstEnv("4001", "TC_PORT"),
 		Units:       firstEnv("km", "TC_UNITS"),
 		MapStyleURL: firstEnv("https://tiles.openfreemap.org/styles/positron", "TC_MAP_STYLE_URL"),
+		BaiduMapKey: os.Getenv("BMAP_KEY"),
 		Title:       firstEnv("TeslaMate Dash", "TC_TITLE"),
 
 		dbHost: dbHost,

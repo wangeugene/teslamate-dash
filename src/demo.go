@@ -200,6 +200,45 @@ func (s *demoStore) firstDate() time.Time {
 	return first
 }
 
+func (s *demoStore) LatestActivityDate(ctx context.Context, carID *int) (time.Time, error) {
+	if carID != nil && *carID != 1 {
+		return time.Time{}, nil
+	}
+	var latest time.Time
+	for _, d := range s.drives {
+		if d.start.After(latest) {
+			latest = d.start
+		}
+	}
+	for _, c := range s.charges {
+		if c.start.After(latest) {
+			latest = c.start
+		}
+	}
+	return latest, nil
+}
+
+func (s *demoStore) LatestDrive(ctx context.Context, r Range) (*Activity, error) {
+	if r.CarID != nil && *r.CarID != 1 {
+		return nil, nil
+	}
+	var newest *demoDrive
+	for i := range s.drives {
+		d := &s.drives[i]
+		if d.start.Before(r.From) || !d.start.Before(r.To) {
+			continue
+		}
+		if newest == nil || d.start.After(newest.start) {
+			newest = d
+		}
+	}
+	if newest == nil {
+		return nil, nil
+	}
+	activity := s.driveActivity(*newest)
+	return &activity, nil
+}
+
 func (s *demoStore) Activities(ctx context.Context, r Range, limit int, before time.Time) ([]Activity, error) {
 	if before.IsZero() {
 		before = r.To
